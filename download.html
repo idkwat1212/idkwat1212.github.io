@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oil Lab for Android</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#111118;color:#eee;font-size:19px;line-height:1.5}main{max-width:640px;margin:0 auto;padding:18px}button{font-size:22px;padding:18px 22px;border-radius:14px;border:0;background:#2f5bd3;color:#fff;width:100%;margin:12px 0}.note{background:#1d1d2a;border:1px solid #33334a;border-radius:12px;padding:10px 14px;font-size:16px;margin:12px 0}a{color:#8ab4ff}</style></head><body><main>
+<h1>Oil Lab for Android</h1>
+<p>This is the Oil Lab app as an Android app file (APK). It has the camera filters, the mixing bench, all the oils and the night helicopter looks, and it works without internet.</p>
+<button id="go">Download Oil Lab.apk</button><div id="st"></div>
+<div class="note"><b>To install:</b> open the downloaded file. Android will ask you to allow Chrome to install apps: tap <b>Settings</b>, switch on <b>Allow from this source</b>, go back and tap <b>Install</b>. Chrome may warn that this type of file can be harmful; that is normal for any app that is not from the Play Store. The app is not from the Play Store and has not been scanned by Google.</div>
+<div class="note">The app asks for the camera only to show the filter. The picture stays on your phone. A normal camera sees only visible light, so ultraviolet, infrared and night-vision looks are simulated.</div>
+<p><a href="./">Or just open the web app and add it to the home screen</a> (no download needed).</p>
+<p style="font-size:14px;color:#aaa">Signing certificate SHA-256: 3e19395b2003b7ebb611749955e5d5b6267a02313cba2b062ce202c12a2398ca</p>
+<script>
+document.getElementById("go").onclick=function(){var st=document.getElementById("st");st.textContent="Preparing…";
+fetch("oil-lab-apk.b64.txt").then(function(r){return r.text()}).then(function(t){var bin=atob(t.trim());var a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+var blob=new Blob([a],{type:"application/vnd.android.package-archive"});var u=URL.createObjectURL(blob);var l=document.createElement("a");l.href=u;l.download="Oil-Lab.apk";document.body.appendChild(l);l.click();st.textContent="Download started ("+Math.round(a.length/1024)+" KB). Open it from your downloads.";}).catch(function(e){st.textContent="Download failed: "+e;});};
+</script></main></body></html>
