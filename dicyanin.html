@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dicyanin Dark Field</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#100E0C;color:#EBE4D6;font-family:system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+video,#out{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#out{mix-blend-mode:screen;opacity:.85}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:12px 14px 18px;background:linear-gradient(transparent,#100E0C 40%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2}
+button,select{background:#3A342C;color:#EBE4D6;border:1px solid #C4622D;border-radius:8px;padding:8px 12px;font-size:14px}
+button:active{background:#C4622D;color:#100E0C}
+#meta{font-size:11px;color:#8a8178;width:100%}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline autoplay muted></video>
+  <canvas id="out"></canvas>
+</div>
+<div id="ui">
+  <button id="start">Start camera</button>
+  <select id="mode">
+    <option value="blue">Blue field (classic)</option>
+    <option value="violet">Violet shift</option>
+    <option value="cyan">Cyan drift</option>
+    <option value="amber">Amber bleed</option>
+    <option value="cycle">Cycle all</option>
+  </select>
+  <button id="save">Save frame</button>
+  <div id="meta">dicyanin dark-field model — no dye, camera only. colors are simulated absorption bands.</div>
+</div>
+<script>
+const cam=document.getElementById('cam'),out=document.getElementById('out'),ctx=out.getContext('2d');
+const mode=document.getElementById('mode'),start=document.getElementById('start'),save=document.getElementById('save'),meta=document.getElementById('meta);
+let W=0,H=0,t0=performance.now(),cycleT=0;
+const bands={
+ blue:{name:'Blue',lo:430,hi:490,tint:[120,170,255],abs:.55},
+ violet:{name:'Violet',lo:380,hi:450,tint:[170,120,255],abs:.5},
+ cyan:{name:'Cyan',lo:480,hi:530,tint:[80,230,220],abs:.45},
+ amber:{name:'Amber',lo:560,hi:620,tint:[255,190,70],abs:.4}
+);
+function resize(){W=out.width=cam.videoWidth||innerWidth;H=out.height=cam.videoHeight||innerHeight}
+async function go(){
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+  cam.srcObject=s;await cam.play();resize();start.textContent='Running';meta.textContent='live — '+W+'x'+H+' · dye bands simulated over camera';
+  loop();
+ }catch(e){meta.textContent='camera blocked: '+e.message}
+}
+function loop(ts){
+ requestAnimationFrame(loop);
+ if(!cam.videoWidth)return;
+ if(W!==cam.videoWidth)resize();
+ ctx.drawImage(cam,0,0,W,H);
+ const img=ctx.getImageData(0,0,W,H),d=img.data;
+ const m=mode.value;
+ let b=bands.blue;
+ if(m==='cycle'){cycleT=(ts-t0)/4000;const keys=Object.keys(bands);b=bands[keys[Math.floor(cycleT)%keys.length]];}
+ else b=bands[m];
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],bl=d[i+2];
+  const y=.299*r+.587*g+.114*bl;
+  const edge=Math.abs(y-128)/128;
+  const glow=Math.max(0,edge-0.15)*b.abs;
+  d[i]=Math.min(255,b.tint[0]*glow*1.6);
+  d[i+1]=Math.min(255,b.tint[1]*glow*1.6);
+  d[i+2]=Math.min(255,b.tint[2]*glow*1.6);
+ }
+ ctx.putImageData(img,0,0);
+ const vg=ctx.createRadialGradient(W/2,H/2,W*0.2,W/2,H/2,W*0.75);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(16,14,12,0.7)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ meta.textContent=b.name+' band '+b.lo+'-'+b.hi+' nm · absorption '+(b.abs*100).toFixed(0)+'% · simulated, not real dye';
+}
+start.onclick=go;
+save.onclick=()=>{const a=document.createElement('a');a.href=out.toDataURL('image/png');a.download='dicyanin-'+mode.value+'-'+Date.now()+'.png';a.click();}
+window.addEventListener('resize',resize);
+</script>
+</body>
+</html>
